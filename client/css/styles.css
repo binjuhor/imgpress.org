@@ -14,10 +14,6 @@
   /* Typography weight controls: percent values vs. regular text */
   --weight-percent: 700;
   --weight-text: 400;
-  /* Spacing controls for the per-file status block (percent badge + size text) */
-  --status-line-height: 1;
-  --status-padding-top: 5px;
-  --status-padding-bottom: 5px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
@@ -369,12 +365,9 @@ select {
   100% { transform: translateX(350%); }
 }
 
-.file-status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; line-height:var(--status-line-height); }
-.status-meta { font-size:0.68rem; font-weight:var(--weight-text); color:var(--muted); line-height:var(--status-line-height); }
-.badge-pct {
-  font-size:0.7rem; font-weight:var(--weight-percent); line-height:var(--status-line-height);
-  padding:var(--status-padding-top) 10px var(--status-padding-bottom);
-}
+.file-status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.status-meta { font-size:0.68rem; font-weight:var(--weight-text); color:var(--muted); line-height:1.4; }
+.badge-pct { font-size:0.7rem; font-weight:var(--weight-percent); padding:4px 10px; }
 
 .badge {
   display: inline-flex; align-items: center; gap: 4px;

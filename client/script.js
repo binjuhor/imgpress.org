@@ -372,15 +372,15 @@ function initCompareDrag(id, wrap) {
       if (converted) {
         return `
           <span class="badge badge-success">Converted</span>
-          <span class="status-meta">${fmtBytes(r.originalSize)} → ${fmtBytes(r.compressedSize)}</span>`
+          <span style="font-size:0.68rem;color:var(--muted)">${fmtBytes(r.originalSize)} → ${fmtBytes(r.compressedSize)}</span>`
       }
       return `
         <span class="badge badge-error">Already optimised</span>
-        <span class="status-meta">Images are already optimized.</span>`
+        <span style="font-size:0.65rem;color:var(--muted);line-height:1.4">Images are already optimized.</span>`
     }
     return `
-      <span class="badge badge-success badge-pct">−${pct}%</span>
-      <span class="status-meta">${fmtBytes(r.originalSize)} → ${fmtBytes(r.compressedSize)}</span>`
+      <span class="badge badge-success">−${pct}%</span>
+      <span style="font-size:0.68rem;color:var(--muted)">${fmtBytes(r.originalSize)} → ${fmtBytes(r.compressedSize)}</span>`
   }
 
   function isDownloadableResult(r, item) {

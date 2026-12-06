@@ -35,4 +35,13 @@ export const config = {
   DB_PASSWORD: process.env.DB_PASSWORD || '',
   DB_NAME: process.env.DB_NAME || 'imgpress',
   ADMIN_KEY: process.env.ADMIN_KEY || '',
+  // Encrypts the R2 secret saved from the admin panel (32 bytes, base64).
+  APP_ENCRYPTION_KEY: process.env.APP_ENCRYPTION_KEY || '',
+  // R2 fallback settings, used when none are saved in the admin panel.
+  R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
+  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '',
+  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || '',
+  R2_BUCKET: process.env.R2_BUCKET || '',
+  R2_PUBLIC_BASE_URL: process.env.R2_PUBLIC_BASE_URL || 'https://cdn.imgpress.org',
+  DEFAULT_STORAGE_QUOTA_MB: integer('DEFAULT_STORAGE_QUOTA_MB', '5120'),
 }

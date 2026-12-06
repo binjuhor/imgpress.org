@@ -27,7 +27,29 @@
   function esc(str) {
     const d = document.createElement('div');
     d.textContent = str;
-    return d.innerHTML;
+    return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+    return (b / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function premiumCells(d) {
+    const quotaGb = d.quotaBytes ? +(d.quotaBytes / 1073741824).toFixed(2) : '';
+    return '<td><input type="checkbox" class="adm-premium" data-id="' + d.id + '"' + (d.isPremium ? ' checked' : '') + ' /></td>' +
+      '<td class="adm-storage">' + esc(fmtBytes(d.usedBytes || 0)) + ' / ' +
+        '<input type="number" min="0" step="0.5" class="adm-quota" data-id="' + d.id + '" value="' + quotaGb + '" placeholder="0" /> GB' +
+        '<div class="adm-sub">' + (d.objectCount || 0) + ' files' + (d.hasApiKey ? ' · key set' : ' · no key') + '</div></td>';
+  }
+
+  function actionButtons(d) {
+    return '<td class="adm-actions">' +
+      '<button class="adm-act adm-key" data-id="' + d.id + '" data-domain="' + esc(d.domain) + '">' + (d.hasApiKey ? 'Rotate key' : 'API key') + '</button>' +
+      '<button class="adm-act adm-files" data-id="' + d.id + '">Files</button>' +
+      '<button class="adm-del" data-id="' + d.id + '">Remove</button></td>';
   }
 
   function renderDomains(domains) {
@@ -49,8 +71,10 @@
       tr.innerHTML =
         '<td class="adm-domain">' + esc(d.domain) + '</td>' +
         '<td class="adm-note">'   + esc(d.note || '—') + '</td>' +
+        premiumCells(d) +
         '<td class="adm-date">'   + esc(date) + '</td>' +
-        '<td><button class="adm-del" data-id="' + d.id + '">Remove</button></td>';
+        actionButtons(d);
+      tr.dataset.id = d.id;
       domainsTbody.appendChild(tr);
     });
   }
@@ -77,6 +101,7 @@
     authGate.style.display    = 'none';
     domainPanel.style.display = '';
     renderDomains(domains || []);
+    document.dispatchEvent(new CustomEvent('imgpress:admin-ready'));
   }
 
   async function tryAuth(key) {
@@ -152,6 +177,9 @@
     }
   });
 
+  // Shared with admin-storage.js and admin-premium.js
+  window.ImgPressAdmin = { authHeaders: authHeaders, esc: esc, fmtBytes: fmtBytes, reload: loadDomains };
+
   domainInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') addBtn.click();
   });
@@ -160,13 +188,20 @@
     if (!e.target.classList.contains('adm-del')) return;
     const btn = e.target;
     const id  = btn.dataset.id;
+    if (!confirm('Remove this domain? Its CDN files will be deleted permanently.')) return;
     btn.disabled = true;
 
     try {
-      await fetch('/api/admin/domains/' + id, {
+      const res = await fetch('/api/admin/domains/' + id, {
         method:  'DELETE',
         headers: authHeaders(),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(function () { return {}; });
+        alert(data.error || 'Failed to remove domain');
+        btn.disabled = false;
+        return;
+      }
       loadDomains();
     } catch (e) {
       btn.disabled = false;

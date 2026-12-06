@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise'
 import { config } from '../config/index.js'
+import { applySchema } from './schema.js'
 
 let db = null
 
@@ -19,13 +20,13 @@ export async function initDb() {
     waitForConnections: true,
     connectionLimit: 10,
   })
-  await db.execute(`
-    CREATE TABLE IF NOT EXISTS allowed_domains (
-      id         INT AUTO_INCREMENT PRIMARY KEY,
-      domain     VARCHAR(255) NOT NULL UNIQUE,
-      note       VARCHAR(500) DEFAULT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `)
+  try {
+    await applySchema(db)
+  } catch (err) {
+    // A half-migrated schema would break every query; run without DB features instead.
+    await db.end().catch(() => {})
+    db = null
+    throw err
+  }
   console.log('[ImgPress] Database connected')
 }

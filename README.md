@@ -1,6 +1,6 @@
 # ImgPress — Media Compression Service
 
-ImgPress is a self-hosted Node.js service and web interface for compressing and converting images, audio, video, and PDF files. Processing happens on your server; uploaded files are not retained after processing.
+ImgPress is a self-hosted Node.js service and web interface for compressing and converting images, audio, video, and PDF files. Processing happens on your server; uploaded files are not retained after processing unless a premium site explicitly opts into CDN storage.
 
 ## Features
 
@@ -13,6 +13,7 @@ ImgPress is a self-hosted Node.js service and web interface for compressing and 
 - Smart quality limits, color-space conversion, and Lanczos3 resizing
 - Optional domain allowlist for WordPress/API clients
 - Admin UI for managing allowed domains
+- Optional CDN storage on Cloudflare R2 for premium sites
 - Docker image and Docker Compose deployment
 - CORS support for cross-origin integrations
 
@@ -143,6 +144,45 @@ Open `/admin` to manage allowed domains. Requests to these endpoints require the
 
 Set `ADMIN_KEY` and the MariaDB variables before using the admin panel. Domain authorization is applied to `/api/compress`, not `/compress/one`.
 
+## CDN Storage (Premium)
+
+Premium sites can persist compressed output to Cloudflare R2 and receive a permanent CDN URL. Files stay until the site deletes them through the API or an admin deletes them in `/admin`.
+
+### Setup
+
+1. In Cloudflare, create an R2 bucket and connect the custom domain `cdn.imgpress.org` (bucket **Settings → Public access**).
+2. Create an R2 API token with **Object Read & Write** limited to that bucket.
+3. Set `APP_ENCRYPTION_KEY` on the server (`openssl rand -base64 32`), then enter the account ID, keys, bucket and public URL in `/admin` → **CDN Storage** and click **Test connection**. The secret is stored encrypted. Alternatively, set the `R2_*` environment variables.
+4. In the domain table, tick **Premium** (applies the default 5 GB quota), adjust the quota if needed and generate an **API key**. The key is shown once.
+
+### Usage
+
+Send the API key with the domain header and add `store=cdn`:
+
+```bash
+curl -X POST \
+  -H 'X-Site-Domain: example.com' \
+  -H 'X-Api-Key: imgp_...' \
+  -F 'files=@photo.jpg' \
+  'http://localhost:3000/api/compress?format=webp&store=cdn'
+```
+
+Each successful result additionally contains `fileId` and `cdnUrl`. If the file cannot be stored, the result contains `cdnError` (for example `Storage quota exceeded`) and the normal `downloadUrl` still works. For non-premium sites, or without a valid key, `store=cdn` is ignored silently. Identical output is stored once per site.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/usage` | `{ usedBytes, objectCount, quotaBytes }` |
+| `GET` | `/api/files?page=1&limit=50` | List stored files |
+| `DELETE` | `/api/files/:id` | Delete a stored file from the CDN |
+
+These endpoints require `X-Site-Domain` and `X-Api-Key` for a premium domain. Removing a domain in the admin panel also deletes all of its stored files.
+
+Notes:
+
+- The schema uses MariaDB syntax (`ADD COLUMN IF NOT EXISTS`); MySQL is not supported for this feature.
+- If a request times out (`COMPRESS_TIMEOUT_MS`) while a large video is uploading, the upload can still complete. Use `GET /api/files` to find files stored without a returned `fileId`.
+- A domain whose files cannot be deleted from R2 (for example, invalid credentials) is not removed, so no untracked objects are left in the bucket.
+
 ## Configuration
 
 All settings are environment variables. See [`server/.env.example`](server/.env.example) for the full template.
@@ -162,6 +202,10 @@ All settings are environment variables. See [`server/.env.example`](server/.env.
 | `DB_HOST` | empty | Enables MariaDB domain checks when set |
 | `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | — | Database connection settings |
 | `ADMIN_KEY` | empty | Enables authenticated admin endpoints when set |
+| `APP_ENCRYPTION_KEY` | empty | 32-byte base64 key; required to save R2 settings from the admin panel |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | empty | R2 fallback settings when none are saved in the admin panel |
+| `R2_PUBLIC_BASE_URL` | `https://cdn.imgpress.org` | Public CDN base URL |
+| `DEFAULT_STORAGE_QUOTA_MB` | `5120` | Quota applied when a domain becomes premium |
 
 Additional image tuning variables include `MAX_QUALITY_NO_ALPHA`, `MAX_QUALITY_WITH_ALPHA`, `DITHER_MAX`, `DITHER_MIN`, and `SHARP_CONCURRENCY`. Server timeout variables are also available in `server/.env.example`.
 
@@ -192,7 +236,7 @@ server/
 ├── database/               # Optional MariaDB connection and schema setup
 ├── middleware/             # Upload, timeout, CORS, and authorization middleware
 ├── routes/                 # Compression and admin API routes
-├── services/               # Image, audio, video, and PDF processing
+├── services/               # Media processing, R2 storage, and CDN object tracking
 ├── stores/                 # Temporary in-memory download jobs
 └── test/                   # Node.js tests
 client/                    # Web and admin interfaces

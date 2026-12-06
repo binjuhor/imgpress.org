@@ -3,9 +3,11 @@ import path from 'path'
 import express from 'express'
 import { config } from '../config/index.js'
 import { MIME_TO_EXT } from '../constants/media.js'
-import { checkDomain } from '../middleware/auth.js'
+import { checkDomain, isPremiumSite } from '../middleware/auth.js'
 import { compressTimeout, upload } from '../middleware/compression.js'
+import { createQuotaGuard, storeToCdn } from '../services/cdn-object-store.js'
 import { compressFile, validateFileSize } from '../services/compressor.js'
+import { isStorageEnabled } from '../services/r2-storage.js'
 import { deleteJob, getJob, storeJob } from '../stores/jobStore.js'
 import { parseNumber } from '../utils/options.js'
 
@@ -16,6 +18,7 @@ function requestOptions(query) {
     quality: parseNumber(query.quality, config.DEFAULT_QUALITY),
     width: parseNumber(query.width, config.DEFAULT_WIDTH),
     format: query.format == null ? null : String(query.format),
+    store: query.store === 'cdn',
   }
 }
 
@@ -55,7 +58,7 @@ compressionRouter.post('/compress/one', compressTimeout, upload.single('file'), 
   }
 })
 
-async function compressForDownload(file, options) {
+async function compressForDownload(file, options, cdn) {
   const name = file.originalname
   const originalSize = file.buffer.length
   const sizeError = validateFileSize(file)
@@ -70,13 +73,30 @@ async function compressForDownload(file, options) {
     const filename = `${path.basename(name, path.extname(name))}.${extension}`
     storeJob(id, { buffer: result.buffer, mime: result.mime, filename })
 
+    const cdnResult = cdn
+      ? await storeToCdn(cdn.site, cdn.quotaGuard, { buffer: result.buffer, mime: result.mime, filename, extension })
+      : {}
+
     return {
       ...compressionStats(name, originalSize, result),
       id,
       downloadUrl: `/api/download/${id}`,
+      ...cdnResult,
     }
   } catch (err) {
     return { name, originalSize, error: true, message: err.message }
+  }
+}
+
+// CDN storage only for premium sites with a valid API key; otherwise `store=cdn` is silently ignored.
+async function cdnContext(site, options) {
+  if (!options.store || !isPremiumSite(site)) return null
+  try {
+    if (!(await isStorageEnabled())) return null
+    return { site, quotaGuard: await createQuotaGuard(site) }
+  } catch (err) {
+    console.error('[ImgPress] CDN storage unavailable:', err.message)
+    return null
   }
 }
 
@@ -86,7 +106,8 @@ compressionRouter.post('/api/compress', checkDomain, compressTimeout, upload.arr
       return res.status(400).json({ error: 'files field required (multipart/form-data)' })
     }
     const options = requestOptions(req.query)
-    const results = await Promise.all(req.files.map(file => compressForDownload(file, options)))
+    const cdn = await cdnContext(req.site, options)
+    const results = await Promise.all(req.files.map(file => compressForDownload(file, options, cdn)))
     return res.json({ results })
   } catch (err) {
     console.error(err)

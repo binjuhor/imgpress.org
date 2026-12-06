@@ -58,6 +58,25 @@
       </div>
     </div>
 
+    <!-- CDN Storage (Cloudflare R2) Section -->
+    <div class="adm-card">
+      <h3 class="admin-section-title">CDN Storage</h3>
+      <p class="adm-label">Cloudflare R2 connection <span id="r2-status" class="adm-count"></span></p>
+      <div class="adm-grid">
+        <input type="text" id="r2-account" class="adm-input" placeholder="Account ID" autocomplete="off" />
+        <input type="text" id="r2-bucket" class="adm-input" placeholder="Bucket name" autocomplete="off" />
+        <input type="text" id="r2-access-key" class="adm-input" placeholder="Access key ID" autocomplete="off" />
+        <input type="password" id="r2-secret" class="adm-input" placeholder="Secret access key" autocomplete="new-password" />
+        <input type="text" id="r2-public-url" class="adm-input adm-grid-wide" placeholder="https://cdn.imgpress.org" autocomplete="off" />
+      </div>
+      <div class="adm-row adm-row--actions">
+        <button id="r2-save-btn" class="adm-btn">Save</button>
+        <button id="r2-test-btn" class="adm-btn adm-btn--ghost">Test connection</button>
+      </div>
+      <p id="r2-err" class="adm-err" style="display:none"></p>
+      <p id="r2-success" class="adm-success" style="display:none"></p>
+    </div>
+
     <!-- Domain Management Section -->
     <div class="adm-card">
       <h3 class="admin-section-title">Domain Allowlist</h3>
@@ -91,17 +110,28 @@
           <tr>
             <th>Domain</th>
             <th>Note</th>
+            <th>Premium</th>
+            <th>Storage</th>
             <th>Added</th>
             <th></th>
           </tr>
         </thead>
         <tbody id="domains-tbody"></tbody>
       </table>
+      <div id="api-key-box" class="adm-success adm-key-box" style="display:none">
+        <p>API key for <strong id="api-key-domain"></strong> — copy it now, it will not be shown again.</p>
+        <div class="adm-row">
+          <input type="text" id="api-key-value" class="adm-input" readonly />
+          <button id="api-key-copy" class="adm-btn">Copy</button>
+        </div>
+      </div>
     </div>
 
   </div>
 
 </div>
 <script src="js/admin.js"></script>
+<script src="js/admin-storage.js"></script>
+<script src="js/admin-premium.js"></script>
 </body>
 </html>

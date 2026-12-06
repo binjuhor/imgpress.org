@@ -184,6 +184,11 @@
       font-weight: 500;
     }
 
+    .adm-danger { font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500; background: none;
+      border: 1px solid var(--card-border); border-radius: 8px; color: var(--error); padding: 6px 12px; cursor: pointer; }
+    .adm-danger:hover { background: rgba(220, 38, 38, 0.05); border-color: var(--error); }
+    .adm-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
     .adm-del:hover {
       background: rgba(220, 38, 38, 0.05);
       border-color: var(--error);
@@ -254,4 +259,34 @@
       .adm-btn { width: 100%; }
       .adm-table { font-size: 0.8rem; }
       .adm-table th, .adm-table td { padding: 10px 12px; }
+    }
+
+    /* CDN storage + premium domain controls */
+    .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .adm-grid-wide { grid-column: 1 / -1; }
+    .adm-row--actions { margin-top: 16px; }
+    .adm-btn--ghost { background: var(--card); color: var(--fg); border: 1px solid var(--card-border); }
+    .adm-btn--ghost:hover { background: var(--bg); }
+    .adm-storage { white-space: nowrap; font-size: 0.85rem; }
+    .adm-quota {
+      width: 64px; font-family: 'DM Mono', monospace; font-size: 0.85rem;
+      border: 1px solid var(--card-border); border-radius: 6px; padding: 4px 6px; background: var(--bg);
+    }
+    .adm-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .adm-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .adm-act {
+      font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500;
+      background: none; border: 1px solid var(--card-border); border-radius: 8px;
+      color: var(--fg); padding: 6px 12px; cursor: pointer;
+    }
+    .adm-act:hover { border-color: var(--fg); }
+    .adm-act:disabled { opacity: 0.4; cursor: not-allowed; }
+    .adm-files-row td { background: var(--bg); }
+    .adm-file-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .adm-file-list li { display: flex; align-items: center; gap: 10px; }
+    .adm-file-list a { color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
+    .adm-key-box p { margin-bottom: 10px; }
+
+    @media (max-width: 768px) {
+      .adm-grid { grid-template-columns: 1fr; }
     }
